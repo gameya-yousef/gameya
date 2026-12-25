@@ -198,6 +198,45 @@ select.input{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns
 .nav-btn.on{color:var(--brand)}
 .nav-btn.on .ico{background:var(--brand-soft)}
 
+/* ---------- dashboard + payments ---------- */
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.stat{background:#F6F9F8;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-size:16.5px;font-weight:800;color:var(--ink);letter-spacing:-.2px;line-height:1.35}
+.stat span{display:block;font-size:11.5px;color:var(--muted);margin-top:3px}
+.stat.wide{grid-column:1 / -1}
+.stat.good b{color:var(--brand)}
+.stat.bad b{color:var(--danger)}
+.ops{margin-top:4px}
+.op{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line2)}
+.op:last-child{border-bottom:0}
+.op .o-main{flex:1;min-width:0}
+.op .o-t{font-size:13px;font-weight:700;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.op .o-s{font-size:11.5px;color:var(--muted);margin-top:2px;display:block}
+.op .o-v{font-size:13px;font-weight:800;color:var(--brand);white-space:nowrap}
+.edited{font-size:10px;color:var(--amber);background:var(--amber-soft);border-radius:999px;padding:2px 7px;margin-inline-start:6px;font-weight:700}
+.fbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.fbar select{flex:1 1 120px;min-width:0}
+.srch{display:flex;gap:8px;margin:0 0 10px}
+.srch input{flex:1;min-width:0}
+.seg{display:flex;gap:6px;margin-top:6px}
+.seg button{flex:1;border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 6px;font:inherit;font-size:13px;font-weight:600;color:var(--ink2)}
+.seg button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.payr{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line2)}
+.payr:last-child{border-bottom:0}
+.payr .p-main{flex:1;min-width:0}
+.payr .p-t{font-size:13px;font-weight:700;display:block}
+.payr .p-s{font-size:11.5px;color:var(--muted);margin-top:2px;display:block}
+.payr .p-v{font-size:13.5px;font-weight:800;white-space:nowrap;color:var(--ink)}
+.payr .p-edit{flex:0 0 auto;background:var(--brand-soft);color:var(--brand);border:0;border-radius:10px;padding:8px 10px;font:inherit;font-size:11.5px;font-weight:700}
+.m-av{overflow:hidden;padding:0}
+.m-av img{width:100%;height:100%;object-fit:cover;display:block}
+.stmt-h{display:flex;align-items:center;gap:12px;margin:2px 0 14px}
+.stmt-h .av-lg{width:58px;height:58px;border-radius:18px;font-size:22px}
+.stmt-h .av-lg img{width:100%;height:100%;object-fit:cover;display:block}
+.stmt-h b{font-size:16px;display:block}
+.stmt-h span{font-size:12px;color:var(--muted)}
+.hide{display:none!important}
+.chip.part{background:var(--amber-soft);color:var(--amber)}
 /* ---------- sheet ---------- */
 .sheet-wrap{position:fixed;inset:0;z-index:65;display:none}
 .sheet-wrap.open{display:block}
@@ -391,7 +430,12 @@ function demoState(){
       { id: "d5", name: "كريم",  phone: "01xxxxxxxxx" },
       { id: "d6", name: "منى",   phone: "01xxxxxxxxx" }
     ],
-    paid: { d1: true, d2: true },
+    paid: {},
+    payments: [
+      { id: "p1", mid: "d1", month: "2026-11", amount: 1000, date: "2026-11-03", method: "cash", note: "", createdAt: 1 },
+      { id: "p2", mid: "d2", month: "2026-12", amount: 600, date: "2026-12-05", method: "cash", note: "", createdAt: 2 },
+      { id: "p3", mid: "d3", month: "2027-01", amount: 1000, date: "2026-12-20", method: "transfer", note: "", createdAt: 3 }
+    ],
     profile: { name: "يوسف", phone: "01xxxxxxxxx", photo: "" },
     lock: { hash: "", salt: "", pin: false },
     onboarded: false,
@@ -399,7 +443,7 @@ function demoState(){
   };
 }
 function blankState(){
-  return { v: 2, name: "", monthly: 0, startMonth: nowKey(), members: [], paid: {}, profile: { name: "", phone: "", photo: "" }, lock: { hash: "", salt: "", pin: false }, onboarded: true, isDemo: false };
+  return { v: 2, name: "", monthly: 0, startMonth: nowKey(), members: [], paid: {}, payments: [], profile: { name: "", phone: "", photo: "" }, lock: { hash: "", salt: "", pin: false }, onboarded: true, isDemo: false };
 }
 function normalize(raw){
   var s = {};
@@ -410,11 +454,36 @@ function normalize(raw){
   s.members = Array.isArray(raw.members) ? raw.members.filter(function(m){ return m && typeof m === "object"; }).slice(0, 24).map(function(m){
     var mp = String(m.phone || "").slice(0, 20);
     if (mp === "01000000000") mp = "01xxxxxxxxx";
-    return { id: m.id || uid(), name: String(m.name || "").slice(0, 30), phone: mp };
+    var mph = typeof m.photo === "string" ? m.photo : "";
+    if (mph.slice(0, 11) !== "data:image/" || mph.length > 120000) mph = "";
+    return { id: m.id || uid(), name: String(m.name || "").slice(0, 30), phone: mp, photo: mph };
   }) : [];
   s.paid = {};
   if (raw.paid && typeof raw.paid === "object"){
     Object.keys(raw.paid).forEach(function(k){ if (raw.paid[k]) s.paid[k] = true; });
+  }
+  s.payments = [];
+  if (Array.isArray(raw.payments)){
+    raw.payments.forEach(function(p){
+      if (!p || typeof p !== "object") return;
+      var mid = String(p.mid || "");
+      if (!mid) return;
+      var amt = Math.max(0, Math.round(Number(p.amount) || 0));
+      if (!amt) return;
+      var mo = /^\d{4}-\d{2}$/.test(p.month || "") ? p.month : "";
+      var dt = /^\d{4}-\d{2}-\d{2}$/.test(p.date || "") ? p.date : "";
+      s.payments.push({
+        id: String(p.id || uid()),
+        mid: mid,
+        month: mo || (dt ? dt.slice(0, 7) : nowKey()),
+        amount: amt,
+        date: dt || nowKey() + "-01",
+        method: p.method === "transfer" ? "transfer" : "cash",
+        note: String(p.note || "").slice(0, 80),
+        createdAt: Number(p.createdAt) || 0,
+        editedAt: Number(p.editedAt) || 0
+      });
+    });
   }
   s.onboarded = !!raw.onboarded;
   s.isDemo = !!raw.isDemo;
@@ -431,6 +500,21 @@ function normalize(raw){
     s.lock.hash = String(raw.lock.hash).slice(0, 64);
     s.lock.salt = String(raw.lock.salt || "").slice(0, 24);
     s.lock.pin = !!raw.lock.pin;
+  }
+  /* legacy: paid{} booleans become real payment rows */
+  if (raw.paid && typeof raw.paid === "object"){
+    var base = parseMonth(s.startMonth);
+    s.members.forEach(function(m, i){
+      if (!raw.paid[m.id]) return;
+      var k = keyOf(addMonths(base, i));
+      var has = s.payments.some(function(p){ return p.mid === m.id && p.month === k; });
+      if (has) return;
+      s.payments.push({
+        id: uid(), mid: m.id, month: k,
+        amount: Math.max(1, Number(s.monthly) || 1),
+        date: k + "-01", method: "cash", note: "", createdAt: 0, editedAt: 0
+      });
+    });
   }
   return s;
 }
@@ -458,7 +542,8 @@ function rounds(){
   var base = parseMonth(S.startMonth);
   return S.members.map(function(mem, i){
     var p = addMonths(base, i);
-    return { i: i, key: keyOf(p), label: labelOf(p), y: p.y, m: p.m, member: mem, paid: !!S.paid[mem.id] };
+    var kk = keyOf(p), st = statusOf(mem.id, kk);
+    return { i: i, key: kk, label: labelOf(p), y: p.y, m: p.m, member: mem, paid: st === "paid", status: st, amount: paidAmount(mem.id, kk) };
   });
 }
 function nextRound(rs){
@@ -469,6 +554,53 @@ function nextRound(rs){
   return rs.length ? rs[rs.length - 1] : null;
 }
 function paidTotal(rs){ return rs.filter(function(r){ return r.paid; }).length; }
+function paysOf(mid){
+  return (S.payments || []).filter(function(p){ return p.mid === mid; });
+}
+function paidAmount(mid, month){
+  var t = 0;
+  paysOf(mid).forEach(function(p){ if (!month || p.month === month) t += Number(p.amount) || 0; });
+  return t;
+}
+function statusOf(mid, month){
+  var got = paidAmount(mid, month), due = Number(S.monthly) || 0;
+  if (got <= 0) return "unpaid";
+  if (due > 0 && got < due) return "partial";
+  return "paid";
+}
+function statusChip(st){
+  if (st === "paid") return '<span class="chip paid">دفع</span>';
+  if (st === "partial") return '<span class="chip part">جزئي</span>';
+  return '<span class="chip due">لسه</span>';
+}
+function statusWord(st){
+  if (st === "paid") return "دفع";
+  if (st === "partial") return "جزئي";
+  return "لسه";
+}
+function totalTarget(){ return (Number(S.monthly) || 0) * S.members.length; }
+function totalCollected(){
+  var t = 0;
+  (S.payments || []).forEach(function(p){ t += Number(p.amount) || 0; });
+  return t;
+}
+function methodLabel(x){ return x === "transfer" ? "تحويل" : "نقدي"; }
+function fmtDate(d){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ""));
+  if (!m) return String(d || "");
+  return digits(Number(m[3])) + " " + MONTHS[Number(m[2]) - 1] + " " + digits(m[1]);
+}
+function roundOf(mid){
+  var rs = rounds(), i;
+  for (i = 0; i < rs.length; i++) if (rs[i].member.id === mid) return rs[i];
+  return null;
+}
+function allPaymentsSorted(){
+  return (S.payments || []).slice().sort(function(a, b){
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return (b.createdAt || 0) - (a.createdAt || 0);
+  });
+}
 function memberName(m){
   var n = (m && m.name ? m.name : "").trim();
   return n || "عضو من غير اسم";
@@ -509,6 +641,10 @@ var ICO = {
 var view = "home";
 var remIdx = null;
 var pendingRestore = null;
+var stmtId = null;
+var payF = { month: "all", mid: "all", status: "all" };
+var pendingMemberPhoto = "";
+var payMethod = "cash";
 
 function heroCard(){
   var rs = rounds();
@@ -554,8 +690,54 @@ function dueAlert(){
     '<button type="button" data-nav="schedule">افتح الجدول</button></div></div>';
 }
 
+function dashCard(){
+  var rs = rounds();
+  var target = totalTarget(), got = totalCollected();
+  var left = Math.max(0, target - got);
+  var pct = target > 0 ? Math.min(100, Math.round(got / target * 100)) : 0;
+  var c = { paid: 0, partial: 0, unpaid: 0 };
+  rs.forEach(function(r){ c[r.status] = (c[r.status] || 0) + 1; });
+  var nx = nextRound(rs);
+  var out = '<section class="card">' +
+    '<div class="card-t">الأرقام</div>' +
+    '<div class="dash">' +
+      '<div class="stat wide"><b>' + num(target) + ' جنيه</b><span>إجمالي الجمعية · ' + num(S.members.length) + ' أعضاء × ' + num(S.monthly) + ' جنيه</span></div>' +
+      '<div class="stat good"><b>' + num(got) + ' جنيه</b><span>المحصّل</span></div>' +
+      '<div class="stat bad"><b>' + num(left) + ' جنيه</b><span>المتبقي</span></div>' +
+      '<div class="stat"><b>' + num(c.paid || 0) + '</b><span>دفعوا كامل</span></div>' +
+      '<div class="stat"><b>' + num((c.partial || 0) + (c.unpaid || 0)) + '</b><span>لسه (' + num(c.partial || 0) + ' جزئي)</span></div>' +
+    '</div>' +
+    '<div class="meter" style="margin:14px 0 8px"><i style="width:' + pct + '%"></i></div>' +
+    '<div class="meta-line">نسبة التحصيل ' + digits(pct) + '٪' + (nx ? ' · الدور الجاي: <b>' + nx.label + '</b> على ' + esc(memberName(nx.member)) : '') + '</div>' +
+    '<div class="hero-actions">' +
+      '<button class="btn sm" type="button" data-nav="payments">كل الدفعات</button>' +
+      '<button class="btn sm ghost" type="button" data-nav="schedule">الجدول</button>' +
+    '</div>' +
+  '</section>';
+  return out;
+}
+
+function opsCard(){
+  var list = allPaymentsSorted().slice(0, 6);
+  if (!list.length){
+    return '<section class="card"><div class="card-t">آخر العمليات</div>' +
+      '<p class="hint" style="margin:0">لسه مفيش دفعات متسجلة. سجّل أول دفعة من الجدول أو من كشف حساب أي عضو.</p></section>';
+  }
+  var rows = list.map(function(p){
+    var m = findMember(p.mid);
+    return '<div class="op">' +
+      '<span class="o-main"><span class="o-t">' + esc(m ? memberName(m) : "عضو محذوف") +
+        (p.editedAt ? '<span class="edited">معدّلة</span>' : '') + '</span>' +
+        '<span class="o-s">' + fmtDate(p.date) + ' · ' + methodLabel(p.method) + ' · ' + labelKey(p.month) + '</span></span>' +
+      '<span class="o-v">' + num(p.amount) + ' ج</span>' +
+    '</div>';
+  }).join("");
+  return '<section class="card"><div class="card-t">آخر العمليات</div><div class="ops">' + rows + '</div>' +
+    '<button class="btn ghost block" type="button" data-nav="payments" style="margin-top:12px">شوف كل الدفعات</button></section>';
+}
+
 function viewHome(){
-  return dueAlert() + heroCard() + demoCallout() +
+  return dueAlert() + heroCard() + dashCard() + opsCard() + demoCallout() +
     '<section class="card">' +
       '<div class="card-t">إزاي التطبيق شغال</div>' +
       '<ul class="notes">' +
@@ -566,21 +748,42 @@ function viewHome(){
     '</section>';
 }
 
+var memQ = "", memSort = "turn";
+
+function memberRows(){
+  var ms = S.members.slice();
+  if (memSort === "name"){
+    ms.sort(function(a, b){ return memberName(a).localeCompare(memberName(b), "ar"); });
+  } else if (memSort === "status"){
+    var order = { unpaid: 0, partial: 1, paid: 2 };
+    ms.sort(function(a, b){
+      var ra = roundOf(a.id), rb = roundOf(b.id);
+      var sa = ra ? order[ra.status] : 0, sb = rb ? order[rb.status] : 0;
+      if (sa !== sb) return sa - sb;
+      return 0;
+    });
+  }
+  return ms;
+}
+
 function viewMembers(){
   var ms = S.members;
   var list = "";
   if (ms.length){
-    list = ms.map(function(m, i){
-      var sub = m.phone ? m.phone : "من غير رقم";
-      return '<div class="member">' +
-        '<button class="m-open" type="button" data-act="edit-member" data-id="' + m.id + '" aria-label="تعديل ' + esc(memberName(m)) + '">' +
-          '<span class="avatar">' + esc(initial(m)) + '</span>' +
-          '<span class="m-body"><span class="m-name">' + esc(memberName(m)) + '</span><span class="m-sub">' + esc(sub) + '</span></span>' +
-          '<span class="turn">الدور ' + digits(i + 1) + '</span>' +
+    list = memberRows().map(function(m){
+      var r = roundOf(m.id);
+      var idx = S.members.indexOf(m);
+      var sub = (m.phone ? m.phone : "من غير رقم");
+      var st = r ? r.status : "unpaid";
+      return '<div class="member" data-name="' + esc((memberName(m) + " " + (m.phone || "")).toLowerCase()) + '">' +
+        '<button class="m-open" type="button" data-act="open-member" data-id="' + m.id + '" aria-label="' + esc(memberName(m)) + '">' +
+          '<span class="avatar' + (m.photo ? " m-av" : "") + '">' + (m.photo ? '<img src="' + m.photo + '" alt="">' : esc(initial(m))) + '</span>' +
+          '<span class="m-body"><span class="m-name">' + esc(memberName(m)) + '</span><span class="m-sub">' + esc(sub) + ' · ' + statusWord(st) + '</span></span>' +
+          '<span class="turn">الدور ' + digits(idx + 1) + '</span>' +
         '</button>' +
         '<span class="m-move">' +
-          '<button class="mv" type="button" data-act="move-up" data-id="' + m.id + '" aria-label="اطلع لفوق"' + (i === 0 ? ' disabled' : '') + '>' + ICO.up + '</button>' +
-          '<button class="mv" type="button" data-act="move-down" data-id="' + m.id + '" aria-label="انزل تحت"' + (i === ms.length - 1 ? ' disabled' : '') + '>' + ICO.down + '</button>' +
+          '<button class="mv" type="button" data-act="move-up" data-id="' + m.id + '" aria-label="اطلع لفوق"' + (idx === 0 ? ' disabled' : '') + '>' + ICO.up + '</button>' +
+          '<button class="mv" type="button" data-act="move-down" data-id="' + m.id + '" aria-label="انزل تحت"' + (idx === ms.length - 1 ? ' disabled' : '') + '>' + ICO.down + '</button>' +
         '</span>' +
       '</div>';
     }).join("");
@@ -590,10 +793,189 @@ function viewMembers(){
       '<h3>لسه مفيش أعضاء</h3><p>ضيف أسماء اللي في الجمعية، والترتيب هو ترتيب الأدوار.</p>' +
       '<button class="btn" type="button" data-act="add-member">ضيف أول عضو</button></div>';
   }
+  var sortOpts = [["turn", "حسب الدور"], ["name", "حسب الاسم"], ["status", "حسب حالة الدفع"]].map(function(o){
+    return '<option value="' + o[0] + '"' + (memSort === o[0] ? " selected" : "") + '>' + o[1] + '</option>';
+  }).join("");
   return '<div class="sec"><h2>الأعضاء</h2><span>' + num(ms.length) + ' عضو</span></div>' +
+    (ms.length ? '<div class="srch"><input class="input" id="memSearch" type="search" autocomplete="off" spellcheck="false" placeholder="ابحث بالاسم أو الرقم" value="' + esc(memQ) + '"></div>' +
+      '<div class="fbar"><select class="input" id="memSort" aria-label="ترتيب">' + sortOpts + '</select></div>' : '') +
     list +
     (ms.length ? '<button class="btn soft block" type="button" data-act="add-member">' + ICO.plus + 'ضيف عضو</button>' : '') +
-    '<p class="hint">الأسهم ↑↓ بتغيّر ترتيب الأدوار (أول واحد بياخد أول شهر). دوس على العضو نفسه تعدّل اسمه أو رقمه أو تمسحه.</p>';
+    '<p class="hint">دوس على العضو تفتح كشف حسابه وتعدّل بياناته. الأسهم ↑↓ بتغيّر ترتيب الأدوار.</p>';
+}
+
+
+/* ---------------- payments ---------------- */
+function memberOptions(sel){
+  return S.members.map(function(m){
+    return '<option value="' + m.id + '"' + (m.id === sel ? " selected" : "") + '>' + esc(memberName(m)) + '</option>';
+  }).join("");
+}
+
+function viewPayments(){
+  var all = allPaymentsSorted();
+  var mset = {};
+  all.forEach(function(p){ mset[p.month] = 1; });
+  var monthKeys = Object.keys(mset).sort();
+  var rows = all.filter(function(p){
+    if (payF.month !== "all" && p.month !== payF.month) return false;
+    if (payF.mid !== "all" && p.mid !== payF.mid) return false;
+    if (payF.status !== "all" && statusOf(p.mid, p.month) !== payF.status) return false;
+    return true;
+  });
+  var sum = 0;
+  rows.forEach(function(p){ sum += Number(p.amount) || 0; });
+
+  var monthOpts = '<option value="all"' + (payF.month === "all" ? " selected" : "") + '>كل الشهور</option>' +
+    monthKeys.map(function(k){
+      return '<option value="' + k + '"' + (payF.month === k ? " selected" : "") + '>' + labelKey(k) + '</option>';
+    }).join("");
+  var memOpts = '<option value="all"' + (payF.mid === "all" ? " selected" : "") + '>كل الأعضاء</option>' + memberOptions(payF.mid);
+  var stOpts = [["all", "الكل"], ["paid", "دفع"], ["partial", "جزئي"], ["unpaid", "لسه"]].map(function(o){
+    return '<option value="' + o[0] + '"' + (payF.status === o[0] ? " selected" : "") + '>' + o[1] + '</option>';
+  }).join("");
+
+  var list = rows.length ? rows.map(function(p){
+    var m = findMember(p.mid);
+    return '<div class="payr">' +
+      '<span class="p-main"><span class="p-t">' + esc(m ? memberName(m) : "عضو محذوف") +
+        (p.editedAt ? '<span class="edited">معدّلة</span>' : '') + '</span>' +
+        '<span class="p-s">' + fmtDate(p.date) + ' · ' + methodLabel(p.method) + ' · ' + labelKey(p.month) + '</span></span>' +
+      '<span class="p-v">' + num(p.amount) + ' ج</span>' +
+      '<button class="p-edit" type="button" data-act="pay-edit" data-id="' + p.id + '">تعديل</button>' +
+    '</div>';
+  }).join("") : '<p class="hint" style="margin:0">مفيش دفعات مطابقة للفلتر ده.</p>';
+
+  return '<div class="sec"><h2>الدفعات</h2><button class="btn sm ghost" type="button" data-nav="home">رجوع</button></div>' +
+    '<div class="card">' +
+      '<div class="card-t">الفلترة</div>' +
+      '<div class="fbar">' +
+        '<select class="input" id="fMonth" aria-label="الشهر">' + monthOpts + '</select>' +
+        '<select class="input" id="fMember" aria-label="العضو">' + memOpts + '</select>' +
+        '<select class="input" id="fStatus" aria-label="الحالة">' + stOpts + '</select>' +
+      '</div>' +
+      '<div class="meta-line">' + num(rows.length) + ' دفعة · إجمالي ' + num(sum) + ' جنيه</div>' +
+    '</div>' +
+    '<div class="card"><div class="card-t">السجل</div>' + list + '</div>' +
+    '<button class="btn block" type="button" data-act="pay-new">' + ICO.plus + 'سجّل دفعة</button>' +
+    '<p class="hint">كل دفعة بتتسجل بتاريخها وطريقتها. تعديل أي دفعة بعد تسجيلها بيعلّم عليها «معدّلة».</p>';
+}
+
+function viewStatement(){
+  var m = findMember(stmtId);
+  if (!m) return "";
+  var r = roundOf(m.id);
+  var pays = paysOf(m.id).slice().sort(function(a, b){ return a.date < b.date ? 1 : -1; });
+  var got = paidAmount(m.id);
+  var due = Number(S.monthly) || 0;
+  var left = Math.max(0, due - got);
+  var rows = pays.length ? pays.map(function(p){
+    return '<div class="payr">' +
+      '<span class="p-main"><span class="p-t">' + num(p.amount) + ' جنيه' + (p.editedAt ? '<span class="edited">معدّلة</span>' : '') + '</span>' +
+      '<span class="p-s">' + fmtDate(p.date) + ' · ' + methodLabel(p.method) + ' · ' + labelKey(p.month) + (p.note ? ' · ' + esc(p.note) : '') + '</span></span>' +
+      '<button class="p-edit" type="button" data-act="pay-edit" data-id="' + p.id + '">تعديل</button>' +
+    '</div>';
+  }).join("") : '<p class="hint" style="margin:0">لسه مفيش دفعات للعضو ده.</p>';
+
+  return '<div class="sec"><h2>كشف حساب</h2><button class="btn sm ghost" type="button" data-nav="members">رجوع</button></div>' +
+    '<div class="card">' +
+      '<div class="stmt-h">' +
+        '<span class="av-lg' + (m.photo ? " m-av" : "") + '">' + (m.photo ? '<img src="' + m.photo + '" alt="">' : esc(initial(m))) + '</span>' +
+        '<div style="flex:1;min-width:0"><b>' + esc(memberName(m)) + '</b>' +
+          '<span>' + (m.phone ? esc(m.phone) : "من غير رقم") + (r ? " · الدور " + digits(r.i + 1) : "") + '</span></div>' +
+        statusChip(r ? r.status : "unpaid") +
+      '</div>' +
+      '<div class="dash">' +
+        '<div class="stat"><b>' + num(due) + ' جنيه</b><span>المطلوب شهريًا</span></div>' +
+        '<div class="stat good"><b>' + num(got) + ' جنيه</b><span>المدفوع</span></div>' +
+        '<div class="stat ' + (left > 0 ? "bad" : "good") + '"><b>' + num(left) + ' جنيه</b><span>المتبقي</span></div>' +
+        '<div class="stat"><b>' + num(pays.length) + '</b><span>عدد الدفعات</span></div>' +
+      '</div>' +
+      '<div class="two" style="margin-top:12px">' +
+        '<button class="btn" type="button" data-act="pay-new" data-id="' + m.id + '">' + ICO.plus + 'سجّل دفعة</button>' +
+        '<button class="btn ghost" type="button" data-act="edit-member" data-id="' + m.id + '">تعديل البيانات</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card"><div class="card-t">الدفعات</div>' + rows + '</div>';
+}
+
+function paySheet(pid, mid){
+  var p = null;
+  if (pid){
+    (S.payments || []).forEach(function(x){ if (x.id === pid) p = x; });
+    if (!p) return;
+    mid = p.mid;
+  }
+  var m = mid ? findMember(mid) : null;
+  var r = m ? roundOf(m.id) : null;
+  var month = p ? p.month : (r ? r.key : nowKey());
+  var got = paidAmount(mid, month);
+  var due = Number(S.monthly) || 0;
+  var rest = Math.max(0, due - got);
+  var amount = p ? p.amount : (rest > 0 ? rest : due);
+  var date = p ? p.date : (function(){ var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); })();
+  payMethod = p ? p.method : "cash";
+  var memField = p ? '<div class="field"><span>العضو</span><div class="input" style="display:flex;align-items:center">' + esc(memberName(m)) + '</div></div>'
+    : '<label class="field"><span>العضو</span><select class="input" id="payMid">' + memberOptions(mid) + '</select></label>';
+
+  openSheet('<div class="grab"></div><h2>' + (p ? "تعديل دفعة" : "تسجيل دفعة") + '</h2>' +
+    '<form id="payForm" novalidate>' +
+      memField +
+      '<label class="field"><span>المبلغ (جنيه)</span>' +
+        '<input class="input" id="payAmt" type="number" inputmode="numeric" min="1" step="50" value="' + Number(amount || 0) + '"></label>' +
+      '<div class="hint" style="margin:-6px 0 10px">' + (due > 0 ? 'الاشتراك ' + num(due) + ' جنيه · متبقي ' + num(rest) + ' جنيه' : '') + '</div>' +
+      '<label class="field"><span>التاريخ</span>' +
+        '<input class="input" id="payDate" type="date" value="' + date + '"></label>' +
+      '<div class="field"><span>طريقة الدفع</span>' +
+        '<div class="seg" id="paySeg">' +
+          '<button type="button" data-act="pay-method" data-m="cash" class="' + (payMethod === "cash" ? "on" : "") + '">نقدي</button>' +
+          '<button type="button" data-act="pay-method" data-m="transfer" class="' + (payMethod === "transfer" ? "on" : "") + '">تحويل</button>' +
+        '</div></div>' +
+      '<label class="field"><span>ملاحظة (اختياري)</span>' +
+        '<input class="input" id="payNote" maxlength="60" autocomplete="off" spellcheck="false" value="' + esc(p ? p.note : "") + '"></label>' +
+      '<div class="sheet-actions">' +
+        '<button class="btn block" type="submit">' + (p ? "احفظ التعديل" : "سجّل الدفعة") + '</button>' +
+        (p ? '<button class="btn danger block" type="button" data-act="pay-ask-del" data-id="' + p.id + '">امسح الدفعة</button>' : '') +
+      '</div>' +
+      '<input type="hidden" id="payEditId" value="' + (p ? p.id : "") + '">' +
+    '</form>' +
+    '<p class="hint" style="text-align:center">التطبيق بيسجّل بس — الفلوس بتتاخد وتتدفع برة التطبيق.</p>');
+}
+
+function savePayment(){
+  var editId = ($("#payEditId") || {}).value || "";
+  var midEl = $("#payMid");
+  var mid = editId ? (function(){ var p = null; (S.payments || []).forEach(function(x){ if (x.id === editId) p = x; }); return p ? p.mid : ""; })() : (midEl ? midEl.value : "");
+  var amt = Math.round(Number(($("#payAmt") || {}).value || 0));
+  var date = ($("#payDate") || {}).value || "";
+  var note = (($("#payNote") || {}).value || "").trim().slice(0, 60);
+  if (!mid){ toast("اختار العضو"); return; }
+  if (!amt || amt <= 0){ toast("اكتب مبلغ أكبر من صفر"); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)){ toast("اختار تاريخ صحيح"); return; }
+  var r = roundOf(mid);
+  var month = r ? r.key : date.slice(0, 7);
+  var dup = (S.payments || []).some(function(p){
+    if (editId && p.id === editId) return false;
+    return p.mid === mid && p.date === date && Number(p.amount) === amt;
+  });
+  if (dup){ toast("الدفعة دي متسجلة قبل كده — راجع السجل"); return; }
+  if (editId){
+    (S.payments || []).forEach(function(p){
+      if (p.id !== editId) return;
+      p.amount = amt; p.date = date; p.method = payMethod; p.note = note;
+      p.month = month; p.editedAt = Date.now();
+    });
+    touch(); save(); closeSheet(); render();
+    toast("اتحفظ التعديل");
+    return;
+  }
+  S.payments = S.payments || [];
+  S.payments.push({
+    id: uid(), mid: mid, month: month, amount: amt, date: date,
+    method: payMethod, note: note, createdAt: Date.now(), editedAt: 0
+  });
+  touch(); save(); closeSheet(); render();
+  toast("اتسجلت دفعة " + num(amt) + " جنيه");
 }
 
 function viewSchedule(){
@@ -765,6 +1147,35 @@ function viewProfile(){
     '</div>' +
     '<p class="hint" style="text-align:center">البروفايل ده على تليفونك بس — مش بيتسجل على أي سيرفر ومش بيتبعت لحد. الرقم بيبان مقنّع، وكامل في شاشة التعديل بس.</p>';
 }
+function readMemberPhoto(input){
+  var f = input.files && input.files[0];
+  input.value = "";
+  if (!f) return;
+  if (!/^image\//.test(f.type)){ toast("اختار صورة من المعرض"); return; }
+  var reader = new FileReader();
+  reader.onload = function(){
+    var im = new Image();
+    im.onload = function(){
+      var max = 200, w = im.width, h = im.height;
+      if (w > max || h > max){
+        var k = Math.min(max / w, max / h);
+        w = Math.round(w * k); h = Math.round(h * k);
+      }
+      var cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(im, 0, 0, w, h);
+      var out = cv.toDataURL("image/jpeg", 0.82);
+      if (out.length > 110000){ toast("الصورة كبيرة — جرّب صورة أصغر"); return; }
+      pendingMemberPhoto = out;
+      var pv = $("#mPrev");
+      if (pv){ pv.classList.add("m-av"); pv.innerHTML = '<img src="' + out + '" alt="">'; }
+    };
+    im.onerror = function(){ toast("الصورة مش مقروءة"); };
+    im.src = String(reader.result);
+  };
+  reader.readAsDataURL(f);
+}
+
 function profileSheet(){
   var p = S.profile || {};
   pendingPhoto = p.photo || "";
@@ -956,6 +1367,8 @@ function render(){
   if (LOCKED){ viewLock(); return; }
   var html;
   if (view === "members") html = viewMembers();
+  else if (view === "payments") html = viewPayments();
+  else if (view === "statement"){ if (!findMember(stmtId)){ view = "members"; html = viewMembers(); } else html = viewStatement(); }
   else if (view === "schedule") html = viewSchedule();
   else if (view === "reminder") html = viewReminder();
   else if (view === "settings") html = viewSettings();
@@ -970,10 +1383,11 @@ function render(){
   }
 
   var sub = $("#subtitle");
-  if (sub) sub.textContent = view === "settings" ? "إعدادات الجمعية" : (S.name ? "سجل " + S.name : "سجل الجمعية والتذكير");
+  if (sub) sub.textContent = view === "settings" ? "إعدادات الجمعية" : (view === "payments" ? "سجل الدفعات" : (view === "statement" ? "كشف حساب" : (S.name ? "سجل " + S.name : "سجل الجمعية والتذكير")));
 
+  var navView = view === "statement" ? "members" : (view === "payments" ? "home" : view);
   $$(".nav-btn").forEach(function(b){
-    var on = b.getAttribute("data-nav") === view;
+    var on = b.getAttribute("data-nav") === navView;
     b.classList.toggle("on", on);
     if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
@@ -1048,14 +1462,24 @@ function memberSheet(id){
     }).join("");
     turn = '<label class="field"><span>الدور</span><select class="input" id="shTurn">' + opts + '</select></label>';
   }
+  pendingMemberPhoto = mem.photo || "";
   openSheet(
     '<div class="grab"></div>' +
     '<h2>' + (isNew ? "عضو جديد" : "تعديل العضو") + '</h2>' +
+    '<div class="stmt-h" style="margin:0 0 10px">' +
+      '<span class="av-lg' + (pendingMemberPhoto ? " m-av" : "") + '" id="mPrev">' + (pendingMemberPhoto ? '<img src="' + pendingMemberPhoto + '" alt="">' : ICO.person) + '</span>' +
+      '<div style="flex:1;display:flex;flex-direction:column;gap:6px">' +
+        '<button class="btn sm soft" type="button" data-act="pick-mphoto">' + ICO.cam + 'صورة العضو</button>' +
+        '<button class="btn sm ghost" type="button" data-act="clear-mphoto">شيل الصورة</button>' +
+      '</div>' +
+    '</div>' +
+    '<input class="file-input" type="file" id="mPhotoInput" accept="image/*">' +
     '<label class="field"><span>الاسم</span><input class="input" id="shName" maxlength="30" autocomplete="off" spellcheck="false" placeholder="مثال: محمود" value="' + esc(mem.name) + '"></label>' +
     '<label class="field"><span>الرقم (اختياري)</span><input class="input" id="shPhone" inputmode="tel" maxlength="20" autocomplete="off" spellcheck="false" placeholder="01xxxxxxxxx" value="' + esc(mem.phone) + '"></label>' +
     turn +
     '<div class="sheet-actions">' +
       '<button class="btn block" type="button" data-act="save-member" data-id="' + mem.id + '" data-new="' + (isNew ? "1" : "") + '">' + (isNew ? "ضيف العضو" : "احفظ") + '</button>' +
+      (isNew ? "" : '<button class="btn soft block" type="button" data-act="go-statement" data-id="' + mem.id + '">كشف حساب العضو</button>') +
       (isNew ? "" : '<button class="btn danger block" type="button" data-act="ask-delete" data-id="' + mem.id + '">امسح العضو</button>') +
     '</div>'
   );
@@ -1290,6 +1714,32 @@ document.addEventListener("click", function(e){
 
   if (a === "add-member"){ memberSheet(null); return; }
   if (a === "edit-member"){ memberSheet(id); return; }
+  if (a === "open-member"){ stmtId = id; closeSheet(); setView("statement"); return; }
+  if (a === "go-statement"){ stmtId = id; closeSheet(); setView("statement"); return; }
+  if (a === "pay-new"){ paySheet(null, id || null); return; }
+  if (a === "pay-edit"){ paySheet(id, null); return; }
+  if (a === "pay-method"){
+    payMethod = el.getAttribute("data-m") === "transfer" ? "transfer" : "cash";
+    $$("#paySeg button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-m") === payMethod); });
+    return;
+  }
+  if (a === "pay-ask-del"){
+    confirmSheet("نمسح الدفعة؟", "هتتشال من سجل العضو ومن الحسابات.", "امسح الدفعة", "pay-del", id);
+    return;
+  }
+  if (a === "pay-del"){
+    S.payments = (S.payments || []).filter(function(p){ return p.id !== id; });
+    touch(); save(); closeSheet(); render();
+    toast("اتمسحت الدفعة");
+    return;
+  }
+  if (a === "pick-mphoto"){ var mpi = $("#mPhotoInput"); if (mpi) mpi.click(); return; }
+  if (a === "clear-mphoto"){
+    pendingMemberPhoto = "";
+    var mpv = $("#mPrev");
+    if (mpv){ mpv.classList.remove("m-av"); mpv.innerHTML = ICO.person; }
+    return;
+  }
 
   if (a === "save-member"){
     var nameEl = $("#shName"), phoneEl = $("#shPhone"), turnEl = $("#shTurn");
@@ -1300,11 +1750,11 @@ document.addEventListener("click", function(e){
     var isNew = el.getAttribute("data-new") === "1";
     if (isNew){
       if (S.members.length >= 24){ toast("الحد الأقصى ٢٤ عضو"); return; }
-      S.members.push({ id: id, name: nm, phone: ph });
+      S.members.push({ id: id, name: nm, phone: ph, photo: pendingMemberPhoto || "" });
     } else {
       var m = findMember(id);
       if (!m) return;
-      m.name = nm; m.phone = ph;
+      m.name = nm; m.phone = ph; m.photo = pendingMemberPhoto || "";
       if (turnEl){
         var want = parseInt(turnEl.value, 10) - 1;
         var cur = S.members.indexOf(m);
@@ -1327,6 +1777,7 @@ document.addEventListener("click", function(e){
   }
   if (a === "do-delete"){
     S.members = S.members.filter(function(x){ return x.id !== id; });
+    S.payments = (S.payments || []).filter(function(p){ return p.mid !== id; });
     delete S.paid[id];
     touch(); save(); closeSheet(); render();
     toast("اتمسح");
@@ -1334,9 +1785,15 @@ document.addEventListener("click", function(e){
   }
 
   if (a === "toggle"){
-    if (S.paid[id]) delete S.paid[id]; else S.paid[id] = true;
-    touch(); save(); render();
-    toast(S.paid[id] ? "اتسجل: دفع" : "رجعناه: لسه");
+    var tr = roundOf(id);
+    if (!tr) return;
+    if (tr.status === "paid"){
+      S.payments = (S.payments || []).filter(function(p){ return !(p.mid === id && p.month === tr.key); });
+      touch(); save(); render();
+      toast("رجعناه: لسه");
+    } else {
+      paySheet(null, id);
+    }
     return;
   }
 
@@ -1397,6 +1854,7 @@ document.addEventListener("click", function(e){
 });
 
 document.addEventListener("submit", function(e){
+  if (e.target.closest("#payForm")){ e.preventDefault(); savePayment(); return; }
   if (e.target.closest("#lockForm")){ e.preventDefault(); tryUnlock(); return; }
   var slf = e.target.closest("#setLockForm");
   if (slf){
@@ -1453,9 +1911,30 @@ document.addEventListener("submit", function(e){
   toast("اتحفظ");
 });
 
+document.addEventListener("input", function(e){
+  var el = e.target;
+  if (el && el.id === "memSearch"){
+    memQ = el.value || "";
+    var q = memQ.trim().toLowerCase();
+    $$(".member[data-name]").forEach(function(row){
+      var hit = !q || row.getAttribute("data-name").indexOf(q) !== -1;
+      row.classList.toggle("hide", !hit);
+    });
+  }
+});
+
 document.addEventListener("change", function(e){
   var el = e.target;
   if (el && el.id === "photoInput"){ readPhoto(el); return; }
+  if (el && el.id === "mPhotoInput"){ readMemberPhoto(el); return; }
+  if (el && el.id === "memSort"){ memSort = el.value; render(); return; }
+  if (el && (el.id === "fMonth" || el.id === "fMember" || el.id === "fStatus")){
+    payF.month = ($("#fMonth") || {}).value || "all";
+    payF.mid = ($("#fMember") || {}).value || "all";
+    payF.status = ($("#fStatus") || {}).value || "all";
+    render();
+    return;
+  }
   if (!el || el.id !== "restoreInput") return;
   var f = el.files && el.files[0];
   el.value = "";
