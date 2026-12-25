@@ -745,6 +745,7 @@ function viewHome(){
         '<li>بيجهّز نص تذكير جاهز تنسخه وتبعته في جروب العيلة.</li>' +
         '<li>مش بيستقبل ولا بيبعت فلوس، ومفيش محفظة ولا نسبة ولا ضمان — التحصيل بينكم برة التطبيق.</li>' +
       '</ul>' +
+      '<button class="btn ghost block" type="button" data-act="share-app" style="margin-top:12px">' + ICO.share + 'شارك التطبيق</button>' +
     '</section>';
 }
 
@@ -1104,6 +1105,11 @@ function viewSettings(){
         '<button class="btn ghost" type="button" data-act="restore">' + ICO.restore + 'استرجع من ملف</button>' +
       '</div>' +
       '<input class="file-input" type="file" id="restoreInput" accept="application/json,.json">' +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="card-t">شارك التطبيق</div>' +
+      '<p class="hint" style="margin:0 0 12px">ابعت التطبيق لأي حد في العيلة — لينك واحد بيفتح على أي تليفون.</p>' +
+      '<button class="btn soft block" type="button" data-act="share-app">' + ICO.share + 'شارك التطبيق</button>' +
     '</div>' +
     '<div class="card">' +
       '<div class="card-t">منطقة الخطر</div>' +
@@ -1579,6 +1585,25 @@ function copyText(text){
   } else fallback();
 }
 
+/* ---------------- share the app ---------------- */
+var APP_URL = "https://gameya-yousef.github.io/gameya/";
+function appShareText(){
+  return "جمعيتي — تطبيق بيسجل جمعياتك ومين دفع ومين لسه. مفيش فلوس بتتحرك جوه التطبيق:\n" + APP_URL;
+}
+function shareApp(){
+  var text = appShareText();
+  if (navigator.share){
+    navigator.share({ title: "جمعيتي", text: text }).then(function(){
+      toast("اتفتح مشاركة — اختار التطبيق");
+    }).catch(function(err){
+      if (err && err.name === "AbortError") return;
+      copyText(text);
+    });
+    return;
+  }
+  copyText(text);
+}
+
 /* ---------------- settings helpers ---------------- */
 function readSettings(){
   var n = $("#setName"), a = $("#setAmount"), m = $("#setM"), y = $("#setY");
@@ -1826,6 +1851,7 @@ document.addEventListener("click", function(e){
     return;
   }
   if (a === "share"){ openShare(); return; }
+  if (a === "share-app"){ shareApp(); return; }
   if (a === "copy-share"){ var sb = $("#shareBox"); if (sb) copyText(sb.value); return; }
   if (a === "backup"){ doBackup(); return; }
   if (a === "restore"){ var fi = $("#restoreInput"); if (fi) fi.click(); return; }
